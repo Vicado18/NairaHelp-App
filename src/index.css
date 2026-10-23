@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    background-color: #ECEBE6;
+    color: #0F172A;
+  }
+
+  body {
+    background-color: #ECEBE6;
+    color: #0F172A;
+    overflow-x: hidden;
+  }
+}
+
+/* iOS Native Tactile & Surface Helpers */
+.ios-card {
+  background-color: #FAF9F5;
+  border-radius: 1rem;
+  border: 1px solid rgba(15, 36, 29, 0.08);
+  box-shadow: 0 1px 3px rgba(15, 36, 29, 0.04);
+}
+
+.ios-grouped-list {
+  background-color: #FAF9F5;
+  border-radius: 1rem;
+  border: 1px solid rgba(15, 36, 29, 0.08);
+  overflow: hidden;
+}
+
+.ios-grouped-row {
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ios-grouped-row:last-child {
+  border-bottom: none;
+}
+
+.ios-grouped-row:active {
+  background-color: #F8FAFC;
+}
+
+.ios-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), opacity 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ios-press:active {
+  transform: scale(0.98);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Pulse Animation for Verified Trust Badges */
+@keyframes subtle-badge-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(22, 56, 45, 0.25);
+    border-color: rgba(22, 56, 45, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(22, 56, 45, 0.09);
+    border-color: rgba(22, 56, 45, 0.45);
+  }
+}
+
+.animate-subtle-badge-pulse {
+  animation: subtle-badge-pulse 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* iOS Range Slider Accent & Track Refinement */
+input[type="range"] {
+  accent-color: #16382D;
+}
+
+/* Prevent unwanted auto-zooming on iOS Mobile Safari/Chrome when focusing text inputs on iPhone 8 / mobile */
+@media screen and (max-width: 768px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="password"],
+  input[type="number"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

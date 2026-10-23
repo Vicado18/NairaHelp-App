@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin-access-secure-vicado-2025
+Disallow: /api/root-admin/
+
+Sitemap: https://nairahelp.ng/sitemap.xml

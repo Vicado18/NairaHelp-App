@@ -1,0 +1,6 @@
+{
+  "name": "NAIRAHELP — Local Services Marketplace",
+  "description": "Nigeria's trusted local-services marketplace connecting customers with verified skilled providers in Port Harcourt and beyond. Book services, make secure payments, and grow.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
