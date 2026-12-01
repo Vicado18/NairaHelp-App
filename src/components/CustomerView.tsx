@@ -33,9 +33,15 @@ import {
   History,
   Share2,
   X as XIcon,
+  Calculator,
 } from 'lucide-react';
 import { formatNaira, PORT_HARCOURT_AREAS, NIGERIAN_BANKS } from '../lib/currency.ts';
 import { UpcomingBookingToast } from './UpcomingBookingToast.tsx';
+import { ThemeToggle } from '../lib/theme.tsx';
+import { PriceEstimatorTool, EstimateResult } from './PriceEstimatorTool.tsx';
+import { SmartRecommendationSection } from './SmartRecommendationSection.tsx';
+import { triggerHaptic } from '../lib/deviceDetection.ts';
+import { recordCategoryView } from '../lib/personalizedPushEngine.ts';
 import {
   findUpcomingBookingWithin24Hours,
   dismissUpcomingBookingToast,
@@ -66,6 +72,8 @@ interface CustomerViewProps {
   setActiveSubTab: (tab: 'home' | 'explore' | 'requests' | 'messages' | 'profile') => void;
   selectedCity: string;
   setSelectedCity: (city: string) => void;
+  navSearchQuery?: string;
+  navSelectedCategory?: string;
 }
 
 export const CustomerView: React.FC<CustomerViewProps> = ({
@@ -90,12 +98,28 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   activeSubTab,
   setActiveSubTab,
   selectedCity,
+  setSelectedCity,
+  navSearchQuery,
+  navSelectedCategory,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState(navSearchQuery || '');
+  const [selectedCategory, setSelectedCategory] = useState<string>(navSelectedCategory || 'all');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [bookings, setBookings] = useState<any[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
+
+  // Sync external search/category changes from navbar
+  useEffect(() => {
+    if (navSearchQuery !== undefined) {
+      setSearchQuery(navSearchQuery);
+    }
+  }, [navSearchQuery]);
+
+  useEffect(() => {
+    if (navSelectedCategory !== undefined) {
+      setSelectedCategory(navSelectedCategory);
+    }
+  }, [navSelectedCategory]);
 
   // Local storage-based 'Upcoming Booking' toast notification within next 24 hours
   const [upcomingBookingData, setUpcomingBookingData] = useState(() => {
@@ -175,6 +199,47 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     if (activeSubTab !== 'explore') {
       setActiveSubTab('explore');
     }
+  };
+
+  // Price Estimator Modal & Interaction State
+  const [priceEstimatorModalOpen, setPriceEstimatorModalOpen] = useState(false);
+
+  const handleBookWithEstimate = (est: EstimateResult) => {
+    triggerHaptic('success');
+    setPriceEstimatorModalOpen(false);
+
+    // Find provider matching category
+    const matchingProvider =
+      providers.find((p) => {
+        const spec = (p.specialty || '').toLowerCase();
+        const catSlug = est.categorySlug.toLowerCase();
+        const catName = est.categoryName.toLowerCase();
+        return (
+          spec.includes(catSlug) ||
+          catName.includes(spec) ||
+          spec.includes(catName.split(' ')[0].toLowerCase())
+        );
+      }) || providers[0];
+
+    if (matchingProvider) {
+      const matchingService =
+        matchingProvider.services?.find((s) => {
+          const sName = (s.name || '').toLowerCase();
+          return sName.includes(est.categorySlug) || est.categoryName.toLowerCase().includes(sName);
+        }) || matchingProvider.services?.[0];
+
+      onBookProvider(matchingProvider, matchingService?.id);
+    } else {
+      setSelectedCategory(est.categorySlug);
+      setActiveSubTab('explore');
+    }
+  };
+
+  const handleBrowseWithEstimate = (categorySlug: string) => {
+    triggerHaptic('light');
+    setPriceEstimatorModalOpen(false);
+    setSelectedCategory(categorySlug);
+    setActiveSubTab('explore');
   };
 
   // Close recent searches dropdown when clicking outside
@@ -558,16 +623,30 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             />
 
             {/* iOS Tactile Refresh Trigger & Sync Timestamp */}
-            <div className="flex items-center justify-between sm:justify-end gap-2.5 px-1">
-              <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+            <div className="flex items-center justify-between sm:justify-end gap-2 px-1 flex-wrap">
+              <span className="text-[11px] text-slate-400 font-mono tabular-nums hidden sm:inline">
                 Updated {lastRefreshedTime}
               </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setPriceEstimatorModalOpen(true);
+                }}
+                title="Calculate fair artisan rates before booking"
+                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 flex items-center gap-1.5 cursor-pointer transition-colors ios-press whitespace-nowrap shadow-xs"
+              >
+                <Calculator className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Price Estimator</span>
+              </button>
+
               <button
                 type="button"
                 onClick={executePullRefresh}
                 disabled={isRefreshingPull}
                 title="Pull down on mobile or tap to refresh latest provider data"
-                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer transition-colors ios-press whitespace-nowrap"
+                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#0F1420] border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer transition-colors ios-press whitespace-nowrap"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 text-emerald-700 ${
@@ -605,7 +684,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                   className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                     verifiedOnly
                       ? 'bg-emerald-700 text-white border-emerald-700'
-                      : 'bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100'
+                      : 'bg-white dark:bg-[#0F1420] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -705,9 +784,9 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                 type="button"
                 onClick={onOpenShareApp}
                 title="Share NairaHelp functioning link with friends"
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-slate-800 border border-stone-200/90 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs ios-press shrink-0"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#0F1420] hover:bg-stone-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-stone-200/90 dark:border-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs ios-press shrink-0"
               >
-                <Share2 className="w-3.5 h-3.5 text-emerald-700" />
+                <Share2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span>Share App</span>
               </button>
             }
@@ -822,15 +901,15 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           </div>
 
           {/* Collapsible "How NairaHelp Works" Cards in Warm Tinted Container */}
-          <div className="bg-[#E4E0D5] rounded-3xl p-4 sm:p-5 border border-stone-300/90 space-y-3">
+          <div className="bg-[#E4E0D5] dark:bg-[#0F1420] rounded-3xl p-4 sm:p-5 border border-stone-300/90 dark:border-slate-800 space-y-3">
             <div className="px-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#9A5B25]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#9A5B25] dark:text-[#E5B869]">
                 🛡️ Simple & Protected
               </p>
-              <h2 className="text-base font-extrabold text-[#122B23]">
+              <h2 className="text-base font-extrabold text-[#122B23] dark:text-emerald-400">
                 How NairaHelp Works
               </h2>
-              <p className="text-xs text-slate-700">
+              <p className="text-xs text-slate-700 dark:text-slate-300">
                 What NairaHelp does, what you can do, and how every Naira is safeguarded.
               </p>
             </div>
@@ -885,6 +964,44 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             />
           </div>
 
+          {/* Price Estimator Tool Section */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Price Estimator & Artisan Rate Benchmark</span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Input job duration and complexity to see estimated budget ranges before booking
+                </p>
+              </div>
+            </div>
+
+            <PriceEstimatorTool
+              categories={categories}
+              providers={providers}
+              onBookWithEstimate={handleBookWithEstimate}
+              onBrowseProviders={handleBrowseWithEstimate}
+            />
+          </div>
+
+          {/* 4B. Personalized Push Recommendation & Habit Engine */}
+          <SmartRecommendationSection
+            onSelectCategory={(slug) => {
+              setSelectedCategory(slug);
+              setActiveSubTab('explore');
+            }}
+            onBookService={(provId, _title) => {
+              const matched = providers.find((p) => p.id === provId) || providers[0];
+              if (matched) onBookProvider(matched);
+            }}
+            onViewProvider={(provId) => {
+              const matched = providers.find((p) => p.id === provId) || providers[0];
+              if (matched) onSelectProvider(matched);
+            }}
+          />
+
           {/* 5. Useful Insights / Categories Scroller */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between px-1">
@@ -910,8 +1027,8 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                 }}
                 className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedCategory === 'all'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-100'
+                    ? 'bg-slate-900 text-white dark:bg-emerald-700 dark:text-white'
+                    : 'bg-white dark:bg-[#0F1420] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 All Categories
@@ -921,13 +1038,14 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                   key={cat.id}
                   type="button"
                   onClick={() => {
+                    recordCategoryView({ slug: cat.slug, name: cat.name });
                     setSelectedCategory(cat.slug);
                     setActiveSubTab('explore');
                   }}
                   className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     selectedCategory === cat.slug
                       ? 'bg-emerald-700 text-white'
-                      : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-100'
+                      : 'bg-white dark:bg-[#0F1420] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {cat.name}
@@ -1047,6 +1165,34 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             } in ${selectedCity}`}
           />
 
+          {/* Quick Price Estimator Banner */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950 via-[#0F261F] to-emerald-900 text-white border border-[#1E4236] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-600/30 border border-emerald-400/30 text-[#E5B869] flex items-center justify-center shrink-0">
+                <Calculator className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-white">
+                  Want to know what your service will cost before booking?
+                </h4>
+                <p className="text-[11px] text-stone-300">
+                  Calculate artisan labor by duration, technical complexity, and materials with 5% escrow protection.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setPriceEstimatorModalOpen(true);
+              }}
+              className="px-3.5 py-2 bg-[#C87D3B] hover:bg-[#B56D2E] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap self-start sm:self-auto shadow-xs"
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span>Open Price Estimator</span>
+            </button>
+          </div>
+
           {/* Category Filter Bar */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <button
@@ -1054,8 +1200,8 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               onClick={() => setSelectedCategory('all')}
               className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 selectedCategory === 'all'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-100'
+                  ? 'bg-slate-900 text-white dark:bg-emerald-700 dark:text-white'
+                  : 'bg-white dark:bg-[#0F1420] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               All ({providers.length})
@@ -1064,11 +1210,14 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategory(cat.slug)}
+                onClick={() => {
+                  recordCategoryView({ slug: cat.slug, name: cat.name });
+                  setSelectedCategory(cat.slug);
+                }}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedCategory === cat.slug
                     ? 'bg-emerald-700 text-white'
-                    : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-100'
+                    : 'bg-white dark:bg-[#0F1420] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {cat.name}
@@ -1153,12 +1302,12 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               {bookings.map((booking) => (
                 <div
                   key={booking.id}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4"
+                  className="bg-white dark:bg-[#0F1420] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4"
                 >
                   {/* Top Metadata Line (Zero-Pill Discipline) */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 border-b border-slate-100 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 pb-3">
                     <div>
-                      <span className="font-semibold text-emerald-700">
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                         {getReadableStatus(booking.status)}
                       </span>
                       <span aria-hidden="true"> · </span>
@@ -1168,7 +1317,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                         {booking.scheduledDate} at {booking.scheduledTime}
                       </span>
                     </div>
-                    <span className="font-mono tabular-nums font-semibold text-slate-800">
+                    <span className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
                       Completion Code: {booking.completionCode}
                     </span>
                   </div>
@@ -1176,27 +1325,27 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                   {/* Main Booking Summary */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                         {booking.service?.name || 'Verified Service Booking'}
                       </h3>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 dark:text-slate-300">
                         Provider:{' '}
-                        <strong className="text-slate-900">
+                        <strong className="text-slate-900 dark:text-slate-100">
                           {booking.provider?.businessName || 'Assigned Professional'}
                         </strong>{' '}
                         · {booking.address}, {booking.neighborhood}
                       </p>
                       {booking.notes && (
-                        <p className="text-xs text-slate-500 italic">“{booking.notes}”</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 italic">“{booking.notes}”</p>
                       )}
                     </div>
 
                     <div className="sm:text-right shrink-0">
-                      <span className="text-[11px] text-slate-400 block">Escrow Total</span>
-                      <span className="text-lg font-extrabold text-slate-900 font-mono tabular-nums">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 block">Escrow Total</span>
+                      <span className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                         {formatNaira(booking.totalAmount)}
                       </span>
-                      <span className="block text-[11px] text-emerald-700 font-medium">
+                      <span className="block text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
                         {booking.paymentStatus === 'paid_in_escrow'
                           ? 'Held in Escrow'
                           : booking.paymentStatus === 'released'
@@ -1207,7 +1356,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -1217,7 +1366,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                             booking.provider?.businessName || 'Service Provider'
                           )
                         }
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>Message</span>
@@ -1227,7 +1376,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenDispute(booking)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                         >
                           <AlertTriangle className="w-3.5 h-3.5" />
                           <span>Report Issue</span>
@@ -1309,7 +1458,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
 
           <form onSubmit={handleSaveCustomerProfile} className="space-y-6">
             {/* Group 1: Biometric Avatar & Wallet Summary */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-[#0F1420] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="relative">
                   <img
@@ -1321,7 +1470,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                     }
                     alt={fullName}
                     referrerPolicy="no-referrer"
-                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-slate-100"
+                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
                   />
                   <label className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center cursor-pointer shadow-sm">
                     <Camera className="w-3.5 h-3.5" />
@@ -1334,11 +1483,11 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                   </label>
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     {fullName || 'Verified Customer'}
                   </h3>
-                  <p className="text-xs text-slate-500">{email}</p>
-                  <p className="text-xs text-emerald-700 font-semibold mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{email}</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
                     {faceVerified ? 'Biometric Face ID Verified' : 'Upload Photo to Verify Face ID'} ·
                     Wallet Holder: {fullName || 'Synced'}
                   </p>
@@ -1346,9 +1495,9 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               </div>
 
               <div className="sm:text-right">
-                <span className="text-[11px] text-slate-400 block">Escrow Wallet Holder</span>
-                <span className="text-sm font-bold text-slate-900 flex items-center sm:justify-end gap-1.5">
-                  <Wallet className="w-4 h-4 text-emerald-700" />
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 block">Escrow Wallet Holder</span>
+                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center sm:justify-end gap-1.5">
+                  <Wallet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                   <span>{fullName || currentUser?.fullName}</span>
                 </span>
               </div>
@@ -1567,6 +1716,26 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               </div>
             </IosGroupedSection>
 
+            {/* Group 6: Appearance & Display Theme */}
+            <IosGroupedSection
+              header="Appearance & Display Theme"
+              footer="Switch between light and dark backgrounds, or automatically sync with your device's system settings."
+            >
+              <div className="p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    Interface Color Theme
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Obsidian dark mode ensures low glare, high contrast, and battery efficiency.
+                  </p>
+                </div>
+                <div className="shrink-0">
+                  <ThemeToggle variant="segmented" />
+                </div>
+              </div>
+            </IosGroupedSection>
+
             {profileSavedToast && (
               <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -1588,6 +1757,22 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         </div>
       )}
       </div>
+
+      {/* Price Estimator Modal */}
+      {priceEstimatorModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="relative w-full max-w-2xl my-auto animate-in zoom-in-95 duration-150">
+            <PriceEstimatorTool
+              categories={categories}
+              providers={providers}
+              onBookWithEstimate={handleBookWithEstimate}
+              onBrowseProviders={handleBrowseWithEstimate}
+              onClose={() => setPriceEstimatorModalOpen(false)}
+              isModal={true}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

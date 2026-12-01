@@ -20,7 +20,11 @@ import { WelcomePage } from './components/WelcomePage.tsx';
 import { FinancialSuiteView } from './components/FinancialSuiteView.tsx';
 import { ShareAppModal } from './components/ShareAppModal.tsx';
 import { OfflineQueueModal } from './components/OfflineQueueModal.tsx';
+import { AppointmentReminderBanner } from './components/AppointmentReminderBanner.tsx';
+import { PersonalizedSuggestionBanner } from './components/PersonalizedSuggestionBanner.tsx';
 import { markUserJustLoggedIn, saveConfirmedBookingToStorage } from './lib/upcomingBookings.ts';
+import { checkDueReminders, parseAppointmentDateTime } from './lib/localNotifications.ts';
+import { evaluateSmartSuggestionInterval } from './lib/personalizedPushEngine.ts';
 import {
   getPendingQueueCount,
   subscribeToQueue,
@@ -105,6 +109,17 @@ export default function App() {
       });
     }
   }, [isOnline]);
+
+  // Check and fire any due 1-hour appointment reminders & evaluate smart personalized service suggestions
+  useEffect(() => {
+    checkDueReminders();
+    evaluateSmartSuggestionInterval();
+    const reminderInterval = setInterval(() => {
+      checkDueReminders();
+      evaluateSmartSuggestionInterval();
+    }, 25000);
+    return () => clearInterval(reminderInterval);
+  }, []);
 
   const navigateToPath = (newPath: string) => {
     window.history.pushState({}, '', newPath);
@@ -197,6 +212,25 @@ export default function App() {
   const [providerSubTab, setProviderSubTab] = useState<'dashboard' | 'jobs' | 'messages' | 'earnings' | 'profile'>('dashboard');
   const [selectedCity, setSelectedCity] = useState<string>('Port Harcourt');
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
+
+  // Navbar Real-time Search Synchronization
+  const [navSearchQuery, setNavSearchQuery] = useState('');
+  const [navSelectedCategory, setNavSelectedCategory] = useState<string>('all');
+
+  const handleNavSelectCategory = (categorySlug: string) => {
+    setNavSelectedCategory(categorySlug);
+    setActiveMainTab('customer');
+    setCustomerSubTab('explore');
+  };
+
+  const handleNavSelectService = (serviceName: string, categorySlug?: string) => {
+    setNavSearchQuery(serviceName);
+    if (categorySlug) {
+      setNavSelectedCategory(categorySlug);
+    }
+    setActiveMainTab('customer');
+    setCustomerSubTab('explore');
+  };
 
   // Data states & skeleton loading state
   const [categories, setCategories] = useState<Category[]>([]);
@@ -413,8 +447,14 @@ export default function App() {
             'Verified Artisan',
           providerAvatar: bookingModalState?.provider?.user?.avatarUrl || undefined,
           serviceName: bookingModalState?.service?.name || 'Local Service',
-          scheduledDate: bookingData.scheduledAt?.split(' at ')?.[0] || 'Scheduled Date',
-          scheduledTime: bookingData.scheduledAt?.split(' at ')?.[1] || 'Scheduled Time',
+          scheduledDate: bookingData.scheduledDate || bookingData.scheduledAt?.split(' at ')?.[0] || 'Scheduled Date',
+          scheduledTime: bookingData.scheduledTime || bookingData.scheduledAt?.split(' at ')?.[1] || 'Scheduled Time',
+          scheduledTimestamp:
+            bookingData.scheduledTimestamp ||
+            parseAppointmentDateTime(
+              bookingData.scheduledDate || bookingData.scheduledAt?.split(' at ')?.[0] || '2026-10-06',
+              bookingData.scheduledTime || bookingData.scheduledAt?.split(' at ')?.[1] || '10:00 AM'
+            ),
           subtotal: Number(bookingData.subtotal) || 15000,
           totalAmount: Number(bookingData.total) || 15750,
           status: 'confirmed',
@@ -451,6 +491,12 @@ export default function App() {
           serviceName: bookingModalState?.service?.name || 'Local Service',
           scheduledDate: newBooking.scheduledDate || bookingData.scheduledDate,
           scheduledTime: newBooking.scheduledTime || bookingData.scheduledTime,
+          scheduledTimestamp:
+            bookingData.scheduledTimestamp ||
+            parseAppointmentDateTime(
+              newBooking.scheduledDate || bookingData.scheduledDate || '2026-10-06',
+              newBooking.scheduledTime || bookingData.scheduledTime || '10:00 AM'
+            ),
           subtotal: Number(newBooking.subtotal) || Number(bookingData.subtotal) || 15000,
           totalAmount: Number(newBooking.totalAmount) || Number(bookingData.totalAmount) || 15750,
           status: 'confirmed',
@@ -581,7 +627,7 @@ export default function App() {
   // PUBLIC MARKETPLACE & WELCOME PAGE LAYOUT
   // ------------------------------------------------------------------
   return (
-    <div className="min-h-screen bg-[#ECEBE6] text-slate-900 flex flex-col font-sans selection:bg-emerald-200 selection:text-emerald-950">
+    <div className="min-h-screen bg-[#ECEBE6] dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-emerald-200 selection:text-emerald-950 dark:selection:bg-emerald-900 dark:selection:text-emerald-200 transition-colors">
       {/* Live Network Offline / Reconnected Banner */}
       {/* Live Network Offline / Reconnected Banner with Visual Queue Counter */}
       {!isOnline && (
@@ -721,6 +767,11 @@ export default function App() {
             onSignOut={handleSignOut}
             selectedCity={selectedCity}
             setSelectedCity={setSelectedCity}
+            categories={categories}
+            providers={providers}
+            onSelectCategory={handleNavSelectCategory}
+            onSelectService={handleNavSelectService}
+            onSelectProvider={(prov) => setViewingProvider(prov)}
           />
 
           {/* Main Authenticated View Router */}
@@ -749,6 +800,8 @@ export default function App() {
                 setActiveSubTab={setCustomerSubTab}
                 selectedCity={selectedCity}
                 setSelectedCity={setSelectedCity}
+                navSearchQuery={navSearchQuery}
+                navSelectedCategory={navSelectedCategory}
               />
             )}
 
@@ -791,6 +844,42 @@ export default function App() {
         </>
       )}
 
+      {/* In-App 1-Hour Appointment Alert & Push Notification Banner */}
+      <AppointmentReminderBanner
+        onOpenChat={(bId, name) => setChatModalState({ bookingId: bId, recipientName: name })}
+        onViewBooking={() => {
+          setActiveMainTab('customer');
+          setCustomerSubTab('requests');
+        }}
+      />
+
+      {/* Personalized Push Notification & Smart Service Suggestion Banner */}
+      <PersonalizedSuggestionBanner
+        onSelectServiceToBook={(provId, serviceTitle) => {
+          const matchedProv = providers.find((p) => p.id === provId) || providers[0];
+          if (matchedProv) {
+            const matchedService =
+              matchedProv.services?.find((s) =>
+                s.name.toLowerCase().includes(serviceTitle.toLowerCase())
+              ) || matchedProv.services?.[0];
+            if (matchedService) {
+              setBookingModalState({ provider: matchedProv, service: matchedService });
+            } else {
+              setViewingProvider(matchedProv);
+            }
+          }
+        }}
+        onViewProvider={(provId) => {
+          const matchedProv = providers.find((p) => p.id === provId) || providers[0];
+          if (matchedProv) setViewingProvider(matchedProv);
+        }}
+        onExploreCategory={(catSlug) => {
+          setActiveMainTab('customer');
+          setCustomerSubTab('explore');
+          setNavSelectedCategory(catSlug);
+        }}
+      />
+
       {/* Modals & Slide-overs */}
       <NotificationDrawer
         isOpen={notificationsOpen}
@@ -798,6 +887,7 @@ export default function App() {
         notifications={notifications}
         onMarkAsRead={handleMarkNotificationRead}
         userEmail={currentUser?.email}
+        userPhone={currentUser?.phone}
       />
 
       <AuthModal
@@ -894,30 +984,30 @@ export default function App() {
       {/* Customer Care Support Ticket Modal */}
       {careModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-base">
+          <div className="bg-white dark:bg-[#0F1420] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100 dark:border-slate-800 transition-colors">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 Contact NAIRAHELP Customer Care
               </h3>
               <button
                 onClick={() => setCareModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             {careSubmitted ? (
-              <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs font-semibold text-center">
+              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-300 rounded-xl text-xs font-semibold text-center">
                 Your message has been delivered to our Customer Care Inbox!
               </div>
             ) : (
               <form onSubmit={handleSubmitCustomerCare} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Category</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Category</label>
                   <select
                     value={careCategory}
                     onChange={(e) => setCareCategory(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100"
                   >
                     <option value="complaint">Service Complaint</option>
                     <option value="feedback">Platform Feedback</option>
@@ -926,24 +1016,24 @@ export default function App() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Subject</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Subject</label>
                   <input
                     type="text"
                     value={careSubject}
                     onChange={(e) => setCareSubject(e.target.value)}
                     placeholder="Brief summary of your issue or feedback"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Message</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Message</label>
                   <textarea
                     rows={3}
                     value={careMessage}
                     onChange={(e) => setCareMessage(e.target.value)}
                     placeholder="Provide details so our team can assist you..."
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl"
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
                     required
                   />
                 </div>
@@ -960,29 +1050,29 @@ export default function App() {
       )}
 
       {/* Clean, Well-Arranged iOS Website Footer (No additional physical address) */}
-      <footer className="bg-[#FAF9F5] text-slate-700 border-t border-stone-300/80 py-10 px-4 sm:px-6 lg:px-8 relative">
+      <footer className="bg-[#FAF9F5] dark:bg-[#0F1420] text-slate-700 dark:text-slate-300 border-t border-stone-300/80 dark:border-slate-800 py-10 px-4 sm:px-6 lg:px-8 relative transition-colors">
         <div className="max-w-7xl mx-auto flex flex-col gap-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
             {/* Column 1: Brand Identity */}
             <div className="space-y-1.5">
-              <span className="font-extrabold text-base tracking-tight text-[#122B23]">
+              <span className="font-extrabold text-base tracking-tight text-[#122B23] dark:text-[#34D399]">
                 NairaHelp
               </span>
-              <p className="text-xs text-slate-600 max-w-xs leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-xs leading-relaxed">
                 Nigeria's verified local-services marketplace and Naira financial utility with 100% Paystack Escrow protection.
               </p>
             </div>
 
             {/* Column 2: Customer Care & Support */}
             <div className="space-y-1 text-xs">
-              <h4 className="font-semibold text-[#122B23]">
+              <h4 className="font-semibold text-[#122B23] dark:text-[#34D399]">
                 Customer Care & Support
               </h4>
-              <p className="text-slate-600">
-                Phone: <strong className="font-mono text-slate-900">{globalSettings.supportPhone || '08147935723'}</strong>
+              <p className="text-slate-600 dark:text-slate-400">
+                Phone: <strong className="font-mono text-slate-900 dark:text-slate-100">{globalSettings.supportPhone || '08147935723'}</strong>
               </p>
-              <p className="text-slate-600">
-                Email: <strong className="font-mono text-slate-900">{globalSettings.supportEmail || 'vicadosmart22@gmail.com'}</strong>
+              <p className="text-slate-600 dark:text-slate-400">
+                Email: <strong className="font-mono text-slate-900 dark:text-slate-100">{globalSettings.supportEmail || 'vicadosmart22@gmail.com'}</strong>
               </p>
             </div>
 
@@ -991,13 +1081,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setCareModalOpen(true)}
-                className="min-h-[38px] px-4 py-2 bg-[#E4E0D5] hover:bg-[#D8D3C5] text-[#122B23] rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors ios-press"
+                className="min-h-[38px] px-4 py-2 bg-[#E4E0D5] hover:bg-[#D8D3C5] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#122B23] dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors ios-press"
               >
-                <MessageSquarePlus className="w-3.5 h-3.5 text-[#9A5B25]" />
+                <MessageSquarePlus className="w-3.5 h-3.5 text-[#9A5B25] dark:text-amber-400" />
                 <span>Customer Care & Feedback</span>
               </button>
 
-              <div className="flex items-center gap-2 text-xs text-slate-600">
+              <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                 <span
                   className={`w-2 h-2 rounded-full ${
                     isOnline ? 'bg-emerald-600' : 'bg-rose-500'
@@ -1009,7 +1099,7 @@ export default function App() {
           </div>
 
           {/* Bottom Copyright Divider */}
-          <div className="pt-5 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="pt-5 border-t border-stone-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
             <span>&copy; {new Date().getFullYear()} NairaHelp. All rights reserved.</span>
             <span>Secured by Paystack Escrow & NIN Verification</span>
           </div>

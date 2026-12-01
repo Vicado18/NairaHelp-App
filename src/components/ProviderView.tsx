@@ -22,8 +22,11 @@ import {
   ArrowRight,
   ShieldCheck,
   Lock,
+  Scan,
 } from 'lucide-react';
 import { formatNaira, NIGERIAN_BANKS, PORT_HARCOURT_AREAS } from '../lib/currency.ts';
+import { ProviderEarningsD3Chart } from './ProviderEarningsD3Chart.tsx';
+import { ProviderFaceVerificationModal } from './ProviderFaceVerificationModal.tsx';
 
 interface ProviderViewProps {
   currentUser: User | null;
@@ -67,6 +70,7 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
   );
   const [avatarUrl, setAvatarUrl] = useState(currentUser?.avatarUrl || '');
   const [faceVerified, setFaceVerified] = useState(Boolean(currentUser?.faceVerified ?? true));
+  const [faceModalOpen, setFaceModalOpen] = useState(false);
 
   const [businessName, setBusinessName] = useState(provider?.businessName || '');
   const [specialty, setSpecialty] = useState(provider?.specialty || 'Electrical & Power Systems');
@@ -397,6 +401,37 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const handleFaceVerificationSuccess = async (photoDataUrl: string) => {
+    setAvatarUrl(photoDataUrl);
+    setFaceVerified(true);
+    setFaceModalOpen(false);
+    try {
+      const res = await fetch('/api/users/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+        body: JSON.stringify({
+          fullName,
+          avatarUrl: photoDataUrl,
+          faceVerified: true,
+          ninNumber,
+          streetAddress,
+          neighborhood,
+          city,
+          postalCode,
+        }),
+      });
+      if (res.ok && currentUser && onUserProfileUpdated) {
+        const updated = await res.json();
+        onUserProfileUpdated(updated.user, provider);
+      }
+    } catch (err) {
+      console.error('Error persisting face verification to profile:', err);
+    }
+  };
+
   const availableBalance = earnings?.availableBalance ?? provider?.availableBalance ?? 0;
   const escrowBalance = earnings?.pendingEscrow ?? 0;
   const totalEarned = earnings?.totalEarned ?? 0;
@@ -478,6 +513,64 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Biometric Verification Status & Action Banner */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#161F30] border border-stone-200/90 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                  faceVerified
+                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
+                }`}
+              >
+                {faceVerified ? (
+                  <ShieldCheck className="w-6 h-6" />
+                ) : (
+                  <Scan className="w-6 h-6 animate-pulse" />
+                )}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {faceVerified
+                      ? 'NIMC Biometric Face ID Verified'
+                      : 'Live Face Verification Required'}
+                  </h3>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      faceVerified
+                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                        : 'bg-amber-50 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                    }`}
+                  >
+                    {faceVerified ? '✓ Identity Sealed' : 'Action Required'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {faceVerified
+                    ? 'Your face biometrics are verified against your 11-digit NIN. You have unlocked 100% instant escrow payouts.'
+                    : 'Complete a live camera face scan to activate your verified provider checkmark and instant withdrawals.'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFaceModalOpen(true)}
+              className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all shrink-0 shadow-xs ${
+                faceVerified
+                  ? 'bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                  : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+              }`}
+            >
+              <Camera className="w-4 h-4" />
+              <span>{faceVerified ? 'Review Biometrics' : 'Start Live Face Scan'}</span>
+            </button>
+          </div>
+
+          {/* D3-based Bar Chart: Monthly Earnings Performance vs Last Month */}
+          <ProviderEarningsD3Chart earningsData={earnings} />
 
           {/* Collapsible "How NairaHelp Works" Cards for Providers */}
           <div className="bg-[#E4E0D5] rounded-3xl p-4 sm:p-5 border border-stone-300/90 space-y-3">
@@ -788,6 +881,9 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
             subtitle={`Synced Wallet & Account Holder: ${fullName || accountName}`}
           />
 
+          {/* D3-based Monthly Performance Breakdown */}
+          <ProviderEarningsD3Chart earningsData={earnings} />
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Withdraw Funds Card */}
             <form
@@ -975,21 +1071,57 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
 
           {/* Provider Identity, Business & Wallet Sync Form */}
           <form onSubmit={handleSaveProviderProfile} className="space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center gap-4">
-              <div className="relative">
-                <img
-                  src={
-                    avatarUrl ||
-                    `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
-                      fullName || businessName || 'Provider'
-                    )}`
-                  }
-                  alt={fullName}
-                  referrerPolicy="no-referrer"
-                  className="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-slate-100"
-                />
-                <label className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center cursor-pointer shadow-sm">
-                  <Camera className="w-3.5 h-3.5" />
+            <div className="bg-white dark:bg-[#161F30] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="relative shrink-0">
+                  <img
+                    src={
+                      avatarUrl ||
+                      `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
+                        fullName || businessName || 'Provider'
+                      )}`
+                    }
+                    alt={fullName}
+                    referrerPolicy="no-referrer"
+                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFaceModalOpen(true)}
+                    title="Live Biometric Face Scan"
+                    className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center cursor-pointer shadow-sm hover:bg-emerald-800 transition-colors"
+                  >
+                    <Scan className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
+                      {businessName || fullName}
+                    </h3>
+                    {faceVerified && (
+                      <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 border border-emerald-200 dark:border-emerald-800">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Face ID Verified
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    Wallet & Settlement Holder: <strong>{fullName}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFaceModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#E5B869]" />
+                  <span>Live Face Scan</span>
+                </button>
+                <label className="px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer border border-stone-200 dark:border-slate-700 transition-colors">
+                  <span>Upload File</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -997,14 +1129,6 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
                     className="hidden"
                   />
                 </label>
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {businessName || fullName}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Wallet & Settlement Holder: <strong>{fullName}</strong>
-                </p>
               </div>
             </div>
 
@@ -1111,6 +1235,15 @@ export const ProviderView: React.FC<ProviderViewProps> = ({
           </form>
         </div>
       )}
+
+      {/* Live Camera Face Biometric Verification Modal */}
+      <ProviderFaceVerificationModal
+        isOpen={faceModalOpen}
+        onClose={() => setFaceModalOpen(false)}
+        providerName={businessName || fullName || 'Verified Artisan'}
+        currentAvatarUrl={avatarUrl}
+        onVerificationSuccess={handleFaceVerificationSuccess}
+      />
     </div>
   );
 };

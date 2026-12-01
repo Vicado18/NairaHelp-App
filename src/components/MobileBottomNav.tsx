@@ -48,7 +48,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Primary Bottom Navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F5]/95 backdrop-blur-xl border-t border-stone-300/80 px-2 py-1"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F5]/95 dark:bg-[#0F1420]/95 backdrop-blur-xl border-t border-stone-300/80 dark:border-slate-800 px-2 py-1 transition-colors"
     >
       {/* Mobile Visual Queue Counter indicator when offline */}
       {!isOnline && (
@@ -56,13 +56,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={onOpenOfflineQueue}
-            className="w-full py-1 px-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-950 rounded-xl text-[10px] font-bold flex items-center justify-between cursor-pointer transition-colors shadow-2xs"
+            className="w-full py-1 px-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-950 dark:text-amber-200 rounded-xl text-[10px] font-bold flex items-center justify-between cursor-pointer transition-colors shadow-2xs"
           >
             <span className="flex items-center gap-1.5">
-              <Layers className="w-3 h-3 text-amber-700 animate-pulse" />
+              <Layers className="w-3 h-3 text-amber-700 dark:text-amber-400 animate-pulse" />
               <span>Offline Queue: <strong>{offlineQueueCount}</strong> pending sync</span>
             </span>
-            <span className="underline font-black text-amber-800">Tap to manage</span>
+            <span className="underline font-black text-amber-800 dark:text-amber-300">Tap to manage</span>
           </button>
         </div>
       )}
@@ -77,8 +77,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'customer' && activeCustomerSubTab === 'home'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <Home
@@ -99,8 +99,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'customer' && activeCustomerSubTab === 'explore'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <Compass
@@ -118,8 +118,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               onClick={() => setActiveMainTab?.('finance')}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'finance'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <Wallet
@@ -139,8 +139,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors relative cursor-pointer ${
                 activeMainTab === 'customer' &&
                 (activeCustomerSubTab === 'requests' || activeCustomerSubTab === 'messages')
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <ClipboardList
@@ -167,8 +167,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'customer' && activeCustomerSubTab === 'profile'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <User
@@ -191,8 +191,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'provider' && activeProviderSubTab === 'dashboard'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <Home
@@ -213,8 +213,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'provider' && activeProviderSubTab === 'jobs'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <Briefcase
@@ -232,8 +232,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               onClick={() => setActiveMainTab?.('finance')}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'finance'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <Wallet
@@ -253,8 +253,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors relative cursor-pointer ${
                 activeMainTab === 'provider' &&
                 (activeProviderSubTab === 'messages' || activeProviderSubTab === 'earnings')
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               {activeProviderSubTab === 'earnings' ? (
@@ -284,8 +284,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeMainTab === 'provider' && activeProviderSubTab === 'profile'
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <User

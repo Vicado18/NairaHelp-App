@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ProviderProfile, Service, User } from '../types/index.ts';
 import {
   X,
@@ -13,8 +13,24 @@ import {
   Wrench,
   AlertCircle,
   Sparkles,
+  Bell,
+  BellRing,
+  Volume2,
+  Smartphone,
+  Check,
 } from 'lucide-react';
 import { formatNaira, PORT_HARCOURT_AREAS } from '../lib/currency.ts';
+import { triggerHaptic } from '../lib/deviceDetection.ts';
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  scheduleAppointmentOneHourReminder,
+  simulateOneHourReminderNow,
+  parseAppointmentDateTime,
+  calculateOneHourBefore,
+  formatReminderTime,
+  NotificationPermissionState,
+} from '../lib/localNotifications.ts';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -260,7 +276,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 }) => {
   if (!isOpen || !provider || !service) return null;
 
-  const [date, setDate] = useState('2026-10-06');
+  const todayDateStr = useMemo(() => {
+    try {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    } catch {
+      return '2026-10-06';
+    }
+  }, []);
+
+  const [date, setDate] = useState(todayDateStr);
   const [time, setTime] = useState('10:00 AM');
   const [neighborhood, setNeighborhood] = useState(currentUser?.neighborhood || 'GRA Phase 2');
   const [streetAddress, setStreetAddress] = useState(
@@ -270,6 +298,57 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [landmark, setLandmark] = useState('Opposite First Bank');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Local Push Notification & 1-Hour Reminder State
+  const [enableOneHourReminder, setEnableOneHourReminder] = useState<boolean>(true);
+  const [permissionStatus, setPermissionStatus] = useState<NotificationPermissionState>(() =>
+    getNotificationPermissionStatus()
+  );
+  const [testSimulated, setTestSimulated] = useState<boolean>(false);
+
+  // Refresh permission status on mount
+  useEffect(() => {
+    setPermissionStatus(getNotificationPermissionStatus());
+  }, []);
+
+  // Compute calculated target appointment and 1-hour prior reminder timestamps
+  const targetAppointmentTimestamp = useMemo(() => {
+    return parseAppointmentDateTime(date, time);
+  }, [date, time]);
+
+  const reminderTimestamp = useMemo(() => {
+    return calculateOneHourBefore(targetAppointmentTimestamp);
+  }, [targetAppointmentTimestamp]);
+
+  const formattedReminderPreview = useMemo(() => {
+    return formatReminderTime(reminderTimestamp);
+  }, [reminderTimestamp]);
+
+  const handleRequestPushPermission = async () => {
+    triggerHaptic('light');
+    const result = await requestNotificationPermission();
+    setPermissionStatus(result);
+  };
+
+  const handleTestSimulation = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    triggerHaptic('medium');
+    setTestSimulated(true);
+
+    simulateOneHourReminderNow({
+      providerName: provider.businessName,
+      providerAvatar: provider.user?.avatarUrl,
+      serviceName: service.name,
+      scheduledTime: time,
+      location: `${streetAddress || 'Olu Obasanjo Rd'}, ${neighborhood}`,
+      bookingId: Date.now(),
+    });
+
+    setTimeout(() => {
+      setTestSimulated(false);
+    }, 4000);
+  };
 
   // Dynamic pricing profile based on category & service
   const pricingProfile = useMemo(() => {
@@ -336,16 +415,35 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    triggerHaptic('success');
 
     const fullLocation = `${streetAddress}, Landmark: ${landmark}, ${neighborhood}, Port Harcourt (${postalCode})`;
     const compositeNotes = `[Complexity: ${activeTier.label} (${activeTier.durationLabel})]${
       notes.trim() ? ` — Customer notes: ${notes.trim()}` : ''
     }`;
 
+    // If 1-hour push reminder is active, schedule local browser push & in-app reminder
+    if (enableOneHourReminder) {
+      scheduleAppointmentOneHourReminder({
+        providerName: provider.businessName,
+        providerAvatar: provider.user?.avatarUrl,
+        serviceName: service.name,
+        scheduledDate: date,
+        scheduledTime: time,
+        location: fullLocation,
+        enabled: true,
+      });
+    }
+
     const bookingPayload = {
       providerId: provider.id,
       serviceId: service.id,
       scheduledAt: `${date} at ${time}`,
+      scheduledDate: date,
+      scheduledTime: time,
+      scheduledTimestamp: targetAppointmentTimestamp,
+      oneHourReminderEnabled: enableOneHourReminder,
+      reminderTimestamp,
       location: fullLocation,
       subtotal: effectiveBudget,
       platformFee,
@@ -362,7 +460,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
       <div
-        className="w-full max-w-xl bg-[#FAF9F5] rounded-3xl shadow-2xl border border-stone-300/80 overflow-hidden max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95"
+        className="w-full max-w-xl bg-[#FAF9F5] dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-3xl shadow-2xl border border-stone-300/80 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Matured Sovereign Pine Header */}
@@ -406,11 +504,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           {/* SECTION 1: INTERACTIVE COMPLEXITY SELECTION */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <Wrench className="w-3.5 h-3.5 text-[#16382D]" />
+              <label className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <Wrench className="w-3.5 h-3.5 text-[#16382D] dark:text-emerald-400" />
                 <span>Job Complexity & Scope</span>
               </label>
-              <span className="text-[11px] text-[#C87D3B] font-semibold">
+              <span className="text-[11px] text-[#C87D3B] dark:text-[#E5B869] font-semibold">
                 Sets dynamic budget bounds
               </span>
             </div>
@@ -426,7 +524,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     className={`p-3 rounded-2xl text-left border transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
                         ? 'bg-[#16382D] text-white border-[#0F261F] shadow-sm'
-                        : 'bg-white text-slate-800 border-stone-200/90 hover:border-stone-400 hover:bg-stone-50'
+                        : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-stone-200/90 dark:border-slate-800 hover:border-stone-400 dark:hover:border-slate-700 hover:bg-stone-50 dark:hover:bg-slate-850'
                     }`}
                   >
                     <div>
@@ -435,14 +533,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
                             isSelected
                               ? 'bg-white/20 text-[#E5B869]'
-                              : 'bg-stone-100 text-stone-600'
+                              : 'bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300'
                           }`}
                         >
                           {tier.badge}
                         </span>
                         <span
                           className={`text-[10px] font-mono tabular-nums ${
-                            isSelected ? 'text-stone-300' : 'text-slate-500'
+                            isSelected ? 'text-stone-300' : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {tier.durationLabel}
@@ -450,7 +548,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                       <h4
                         className={`text-xs font-bold leading-tight ${
-                          isSelected ? 'text-white' : 'text-slate-900'
+                          isSelected ? 'text-white' : 'text-slate-900 dark:text-slate-100'
                         }`}
                       >
                         {tier.label}
@@ -458,7 +556,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                     <p
                       className={`text-[10px] mt-2 line-clamp-2 leading-relaxed ${
-                        isSelected ? 'text-stone-200' : 'text-slate-500'
+                        isSelected ? 'text-stone-200' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {tier.scopeSummary}
@@ -633,7 +731,111 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </div>
           </div>
 
-          {/* SECTION 4: LOCATION & ADDRESS */}
+          {/* SECTION 3B: LOCAL PUSH NOTIFICATION & 1-HOUR APPOINTMENT ALERT */}
+          <div className="bg-emerald-50/70 dark:bg-[#121E1A] border border-emerald-200/80 dark:border-emerald-900/40 rounded-2xl p-4 sm:p-4.5 space-y-3.5 shadow-2xs">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#16382D] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                  <BellRing className="w-4 h-4 text-[#E5B869]" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <span>1-Hour Appointment Alert & Push Notification</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold bg-emerald-200/60 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-300">
+                      -60 Mins
+                    </span>
+                  </h4>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                    Receive a prompt local push alert and gentle chime on your device 1 hour before {provider.businessName} arrives.
+                  </p>
+                </div>
+              </div>
+
+              {/* Toggle Switch */}
+              <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+                <input
+                  type="checkbox"
+                  checked={enableOneHourReminder}
+                  onChange={(e) => {
+                    triggerHaptic('light');
+                    setEnableOneHourReminder(e.target.checked);
+                  }}
+                  className="sr-only peer"
+                  aria-label="Toggle 1-hour appointment push reminder"
+                />
+                <div className="w-11 h-6 bg-stone-300 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#16382D]"></div>
+              </label>
+            </div>
+
+            {enableOneHourReminder && (
+              <div className="space-y-3 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/50">
+                {/* Dynamic Calculated Reminder Time Display */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 bg-white/80 dark:bg-slate-900/80 rounded-xl border border-emerald-100 dark:border-emerald-950 text-xs">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-3.5 h-3.5 text-[#16382D] dark:text-emerald-400 shrink-0" />
+                    <span className="text-slate-600 dark:text-slate-300">
+                      Reminder fires at:
+                    </span>
+                    <strong className="font-mono text-[#16382D] dark:text-emerald-300 font-bold">
+                      {formattedReminderPreview}
+                    </strong>
+                  </div>
+
+                  <span className="text-[11px] text-stone-500 dark:text-stone-400 font-mono">
+                    Target: {time}
+                  </span>
+                </div>
+
+                {/* Browser Notification Permission Status & Action */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs">
+                    {permissionStatus === 'granted' && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span>System Push & Audio Chime Active</span>
+                      </span>
+                    )}
+
+                    {permissionStatus === 'default' && (
+                      <button
+                        type="button"
+                        onClick={handleRequestPushPermission}
+                        className="px-3 py-1.5 rounded-xl bg-[#16382D] hover:bg-[#0F261F] text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors ios-press"
+                      >
+                        <Bell className="w-3.5 h-3.5 text-[#E5B869]" />
+                        <span>Enable System Push Notifications</span>
+                      </button>
+                    )}
+
+                    {permissionStatus === 'denied' && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                        <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Push blocked in browser; In-app chime & banner active</span>
+                      </span>
+                    )}
+
+                    {permissionStatus === 'unsupported' && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                        <Smartphone className="w-3.5 h-3.5 text-slate-500" />
+                        <span>In-app visual banner & chime active</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Immediate Test Simulation Button */}
+                  <button
+                    type="button"
+                    onClick={handleTestSimulation}
+                    className="min-h-[34px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-stone-200 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-2xs ios-press shrink-0"
+                    title="Test immediate 1-hour push notification alert preview"
+                  >
+                    <Volume2 className="w-3.5 h-3.5 text-[#16382D] dark:text-emerald-400" />
+                    <span>{testSimulated ? '✓ Alert Dispatched!' : 'Test 1-Hour Alert Now'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
@@ -740,7 +942,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 border border-stone-300 text-slate-700 rounded-2xl text-xs font-semibold hover:bg-stone-100 cursor-pointer transition-colors"
+              className="flex-1 py-3 border border-stone-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-2xl text-xs font-semibold hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
             >
               Cancel
             </button>

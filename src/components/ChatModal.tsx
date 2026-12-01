@@ -98,7 +98,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div 
-        className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden h-[540px] flex flex-col animate-in fade-in zoom-in-95"
+        className="w-full max-w-lg bg-white dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden h-[540px] flex flex-col animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -121,15 +121,15 @@ export const ChatModal: React.FC<ChatModalProps> = ({
         </div>
 
         {/* Safety banner */}
-        <div className="bg-amber-50 px-4 py-2 border-b border-amber-100 flex items-center gap-2 text-[11px] text-amber-900">
-          <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+        <div className="bg-amber-50 dark:bg-amber-950/40 px-4 py-2 border-b border-amber-100 dark:border-amber-900/40 flex items-center gap-2 text-[11px] text-amber-900 dark:text-amber-300">
+          <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
           <span>Keep all conversations and payments inside NAIRAHELP to stay protected by our Escrow Guarantee.</span>
         </div>
 
         {/* Message Stream */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50 dark:bg-[#0B0F19]">
           {messages.length === 0 ? (
-            <div className="text-center py-12 text-slate-400">
+            <div className="text-center py-12 text-slate-400 dark:text-slate-500">
               <p className="text-xs">No messages yet. Send a message to confirm arrival time or landmark directions.</p>
             </div>
           ) : (
@@ -144,17 +144,17 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                     className={`max-w-[75%] p-3 rounded-2xl text-xs leading-relaxed ${
                       isMe
                         ? 'bg-emerald-700 text-white rounded-br-xs'
-                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-2xs'
+                        : 'bg-white dark:bg-[#161F30] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-xs shadow-2xs'
                     }`}
                   >
                     <p>{m.message}</p>
                   </div>
-                  <div className="flex items-center gap-1 mt-1 px-1 text-[9px] text-slate-400">
+                  <div className="flex items-center gap-1 mt-1 px-1 text-[9px] text-slate-400 dark:text-slate-500">
                     <span>
                       {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                     {m.isOfflineQueued && (
-                      <span className="inline-flex items-center gap-0.5 text-amber-600 font-semibold">
+                      <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-semibold">
                         <Clock className="w-2.5 h-2.5 animate-pulse" />
                         <span>Queued</span>
                       </span>
@@ -167,13 +167,13 @@ export const ChatModal: React.FC<ChatModalProps> = ({
         </div>
 
         {/* Input Footer */}
-        <form onSubmit={handleSend} className="p-3 bg-white border-t border-slate-100 flex items-center gap-2">
+        <form onSubmit={handleSend} className="p-3 bg-white dark:bg-[#0F1420] border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Type a message (e.g. I am waiting by the gate)..."
-            className="flex-1 px-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
+            className="flex-1 px-3 py-2.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
           />
           <button
             type="submit"

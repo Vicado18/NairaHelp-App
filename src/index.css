@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", sans-serif;
@@ -14,12 +16,26 @@
     text-rendering: optimizeLegibility;
     background-color: #ECEBE6;
     color: #0F172A;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  html.dark {
+    background-color: #0B0F19;
+    color: #F8FAFC;
+    color-scheme: dark;
   }
 
   body {
     background-color: #ECEBE6;
     color: #0F172A;
     overflow-x: hidden;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  .dark body,
+  body.dark {
+    background-color: #0B0F19;
+    color: #F8FAFC;
   }
 }
 
@@ -29,6 +45,13 @@
   border-radius: 1rem;
   border: 1px solid rgba(15, 36, 29, 0.08);
   box-shadow: 0 1px 3px rgba(15, 36, 29, 0.04);
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.dark .ios-card {
+  background-color: #0F1420;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .ios-grouped-list {
@@ -36,6 +59,12 @@
   border-radius: 1rem;
   border: 1px solid rgba(15, 36, 29, 0.08);
   overflow: hidden;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.dark .ios-grouped-list {
+  background-color: #0F1420;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .ios-grouped-row {
@@ -48,12 +77,20 @@
   transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.dark .ios-grouped-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
 .ios-grouped-row:last-child {
   border-bottom: none;
 }
 
 .ios-grouped-row:active {
   background-color: #F8FAFC;
+}
+
+.dark .ios-grouped-row:active {
+  background-color: #161F30;
 }
 
 .ios-press {
@@ -87,6 +124,27 @@
 /* iOS Range Slider Accent & Track Refinement */
 input[type="range"] {
   accent-color: #16382D;
+}
+
+/* Dark Mode Form Controls and Contrast Safeguards */
+.dark input[type="text"],
+.dark input[type="email"],
+.dark input[type="tel"],
+.dark input[type="password"],
+.dark input[type="number"],
+.dark select,
+.dark textarea {
+  color: #F8FAFC;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748B;
+}
+
+.dark ::selection {
+  background-color: #064E3B;
+  color: #A7F3D0;
 }
 
 /* Prevent unwanted auto-zooming on iOS Mobile Safari/Chrome when focusing text inputs on iPhone 8 / mobile */

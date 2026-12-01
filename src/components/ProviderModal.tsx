@@ -59,7 +59,7 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div 
-        className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95"
+        className="w-full max-w-2xl bg-white dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cover / Header */}
@@ -167,7 +167,7 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
           {/* About */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">About the Business</h3>
-            <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
               {provider.bio || 'Professional and verified service provider dedicated to quality delivery, punctuality, and customer satisfaction in Port Harcourt.'}
             </p>
           </div>
@@ -182,14 +182,14 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
                 provider.services.map((service) => (
                   <div
                     key={service.id}
-                    className="p-4 rounded-xl border border-slate-200/90 hover:border-emerald-300 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white"
+                    className="p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-slate-900"
                   >
                     <div className="flex-1">
-                      <h4 className="font-bold text-slate-900 text-sm">{service.name}</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">{service.description}</p>
-                      <div className="flex items-center gap-2 mt-2 text-[11px] text-slate-400">
+                      <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">{service.name}</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{service.description}</p>
+                      <div className="flex items-center gap-2 mt-2 text-[11px] text-slate-400 dark:text-slate-500">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-emerald-600" />
+                          <Clock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                           Est. Duration: {service.duration}
                         </span>
                       </div>
@@ -198,7 +198,7 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
                     <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2">
                       <div className="text-left sm:text-right">
                         <span className="text-[10px] text-slate-400 uppercase font-semibold block">Price Range</span>
-                        <span className="text-sm font-extrabold text-emerald-800">
+                        <span className="text-sm font-extrabold text-emerald-800 dark:text-emerald-400 font-mono tabular-nums">
                           {formatNaira(service.priceFrom)} – {formatNaira(service.priceTo)}
                         </span>
                       </div>
@@ -218,48 +218,48 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
           </div>
 
           {/* Expandable Experience Section */}
-          <div className="rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-2xs">
+          <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden bg-white dark:bg-[#0F1420] shadow-2xs">
             <button
               type="button"
               onClick={() => {
                 triggerHaptic('light');
                 setExperienceExpanded(!experienceExpanded);
               }}
-              className="w-full p-4 bg-slate-50/90 hover:bg-slate-100/80 transition-colors flex items-center justify-between cursor-pointer"
+              className="w-full p-4 bg-slate-50/90 dark:bg-slate-900 hover:bg-slate-100/80 dark:hover:bg-slate-850 transition-colors flex items-center justify-between cursor-pointer"
               aria-expanded={experienceExpanded}
             >
               <div className="flex items-center gap-3 text-left">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
-                  <Briefcase className="w-4 h-4 text-emerald-800" />
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <Briefcase className="w-4 h-4 text-emerald-800 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                     Expandable Experience & Work History
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {experienceList.length} verified jobs completed with escrow protection in Port Harcourt
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 hidden sm:inline">
+                <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 hidden sm:inline">
                   {experienceExpanded ? 'Hide' : 'Expand'}
                 </span>
                 {experienceExpanded ? (
-                  <ChevronUp className="w-4 h-4 text-slate-600" />
+                  <ChevronUp className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-600" />
+                  <ChevronDown className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                 )}
               </div>
             </button>
 
             {experienceExpanded && (
-              <div className="p-4 sm:p-5 border-t border-slate-100 space-y-3 bg-white animate-in fade-in slide-in-from-top-1 duration-150">
-                <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-100">
-                  <span className="font-semibold text-slate-700">Verified Completed Jobs & Dates</span>
-                  <span className="text-emerald-700 font-mono text-[11px] flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="p-4 sm:p-5 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-white dark:bg-[#0F1420] animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Verified Completed Jobs & Dates</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-mono text-[11px] flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     100% Escrow Settled
                   </span>
                 </div>
@@ -268,14 +268,14 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
                   {experienceList.map((job) => (
                     <div
                       key={job.id}
-                      className="p-3.5 bg-slate-50/80 hover:bg-slate-50 rounded-xl border border-slate-200/80 space-y-2 transition-all"
+                      className="p-3.5 bg-slate-50/80 dark:bg-slate-900/80 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-2 transition-all"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <h4 className="font-bold text-slate-900 text-sm">{job.serviceTitle}</h4>
-                          <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                          <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">{job.serviceTitle}</h4>
+                          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                             <span className="flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-emerald-600" />
+                              <MapPin className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                               {job.location}
                             </span>
                             <span>·</span>
@@ -286,32 +286,32 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-0.5 text-amber-500 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200/80 shrink-0">
+                        <div className="flex items-center gap-0.5 text-amber-500 bg-amber-50 dark:bg-amber-950/40 px-2 py-1 rounded-lg border border-amber-200/80 dark:border-amber-900/60 shrink-0">
                           {[1, 2, 3, 4, 5].map((s) => (
                             <Star
                               key={s}
                               className={`w-3 h-3 ${
-                                s <= job.rating ? 'fill-[#C87D3B] text-[#C87D3B]' : 'text-stone-300'
+                                s <= job.rating ? 'fill-[#C87D3B] text-[#C87D3B]' : 'text-stone-300 dark:text-slate-700'
                               }`}
                             />
                           ))}
-                          <span className="font-bold text-xs text-slate-900 font-mono ml-1">
+                          <span className="font-bold text-xs text-slate-900 dark:text-slate-100 font-mono ml-1">
                             {job.rating.toFixed(1)}
                           </span>
                         </div>
                       </div>
 
-                      <div className="bg-white p-3 rounded-lg border border-slate-200/70">
-                        <p className="text-xs text-slate-700 italic leading-relaxed">
+                      <div className="bg-white dark:bg-slate-950/80 p-3 rounded-lg border border-slate-200/70 dark:border-slate-800">
+                        <p className="text-xs text-slate-700 dark:text-slate-300 italic leading-relaxed">
                           "{job.clientFeedback}"
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-slate-500 pt-0.5">
+                      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-0.5">
                         <span className="flex items-center gap-1">
-                          Client: <strong className="text-slate-800 font-semibold">{job.clientName}</strong>
+                          Client: <strong className="text-slate-800 dark:text-slate-200 font-semibold">{job.clientName}</strong>
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
                           <CheckCircle2 className="w-3 h-3" />
                           Escrow Payment Confirmed
                         </span>
@@ -331,14 +331,14 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
             <div className="space-y-3">
               {provider.reviews && provider.reviews.length > 0 ? (
                 provider.reviews.map((rev) => (
-                  <div key={rev.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                  <div key={rev.id} className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
                     <div className="flex items-center justify-between mb-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="w-7 h-7 rounded-full bg-emerald-200 text-emerald-950 font-bold text-xs flex items-center justify-center">
+                        <span className="w-7 h-7 rounded-full bg-emerald-200 dark:bg-emerald-900 text-emerald-950 dark:text-emerald-100 font-bold text-xs flex items-center justify-center">
                           {rev.reviewerName?.charAt(0) || 'C'}
                         </span>
                         <div>
-                          <p className="text-xs font-bold text-slate-900">{rev.reviewerName || 'Customer'}</p>
+                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{rev.reviewerName || 'Customer'}</p>
                           <p className="text-[10px] text-slate-400">{new Date(rev.createdAt).toLocaleDateString()}</p>
                         </div>
                       </div>
@@ -348,7 +348,7 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
                         ))}
                       </div>
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{rev.comment}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{rev.comment}</p>
                   </div>
                 ))
               ) : (
@@ -359,12 +359,12 @@ export const ProviderModal: React.FC<ProviderModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+        <div className="p-4 bg-slate-50 dark:bg-[#0B0F19] border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <button
             onClick={() => onStartMessage(provider)}
-            className="flex-1 py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="flex-1 py-2.5 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
-            <MessageSquare className="w-4 h-4 text-emerald-600" />
+            <MessageSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>Chat with Provider</span>
           </button>
 

@@ -17,6 +17,7 @@ import {
   Info,
 } from 'lucide-react';
 import { formatNaira } from '../lib/currency.ts';
+import { ServiceSpendingGraph } from './ServiceSpendingGraph.tsx';
 
 interface FinancialSuiteViewProps {
   currentUser: User | null;
@@ -479,59 +480,70 @@ export const FinancialSuiteView: React.FC<FinancialSuiteViewProps> = ({ currentU
             </div>
           </div>
 
+          {/* VISUAL GRAPH: RECHARTS MONTHLY LOCAL SERVICES SPENDING VS BUDGET GOALS */}
+          <ServiceSpendingGraph
+            currentMonthlyBudget={
+              Number(plannedExpenses) > 0 ? Math.round(Number(plannedExpenses) * 0.3) : 55000
+            }
+            onBudgetUpdated={(newBudget) => {
+              // Automatically sync the local services budget
+              setCatLimit(String(newBudget));
+            }}
+          />
+
           {/* Monthly Budget Planner & Category Allocations */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <form
               onSubmit={handleSaveBudget}
-              className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-4"
+              className="bg-white dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4"
             >
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Monthly Budget Targets
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Set your planned Naira targets for the current month
                 </p>
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Planned Monthly Income (₦)
                   </label>
                   <input
                     type="number"
                     value={plannedIncome}
                     onChange={(e) => setPlannedIncome(e.target.value)}
-                    className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900"
+                    className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Planned Monthly Expenses Cap (₦)
                   </label>
                   <input
                     type="number"
                     value={plannedExpenses}
                     onChange={(e) => setPlannedExpenses(e.target.value)}
-                    className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900"
+                    className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Planned Monthly Savings Target (₦)
                   </label>
                   <input
                     type="number"
                     value={plannedSavings}
                     onChange={(e) => setPlannedSavings(e.target.value)}
-                    className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900"
+                    className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               {budgetSavedToast && (
-                <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Monthly Naira budget saved!</span>
                 </p>
@@ -547,12 +559,12 @@ export const FinancialSuiteView: React.FC<FinancialSuiteViewProps> = ({ currentU
             </form>
 
             {/* Category Spending Progress Bars */}
-            <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+            <div className="bg-white dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Category Spending Limits
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Alerts trigger automatically when any category exceeds 80%
                 </p>
               </div>
@@ -633,15 +645,15 @@ export const FinancialSuiteView: React.FC<FinancialSuiteViewProps> = ({ currentU
             {/* Add Income Form */}
             <form
               onSubmit={handleAddIncome}
-              className="bg-white rounded-3xl border border-slate-200/80 p-5 space-y-3.5"
+              className="bg-white dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5"
             >
-              <h3 className="text-sm font-bold text-slate-900">Record Income</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Record Income</h3>
               <input
                 type="text"
                 value={incTitle}
                 onChange={(e) => setIncTitle(e.target.value)}
                 placeholder="Income description (e.g. Monthly Salary, AC Repair Job)"
-                className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm"
+                className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs sm:text-sm"
                 required
               />
               <div className="grid grid-cols-2 gap-3">
@@ -650,13 +662,13 @@ export const FinancialSuiteView: React.FC<FinancialSuiteViewProps> = ({ currentU
                   value={incAmount}
                   onChange={(e) => setIncAmount(e.target.value)}
                   placeholder="Amount (₦)"
-                  className="min-h-[40px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono"
+                  className="min-h-[40px] px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs sm:text-sm font-mono"
                   required
                 />
                 <select
                   value={incFrequency}
                   onChange={(e) => setIncFrequency(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm"
+                  className="min-h-[40px] px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs sm:text-sm"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="weekly">Weekly</option>
@@ -675,9 +687,9 @@ export const FinancialSuiteView: React.FC<FinancialSuiteViewProps> = ({ currentU
             {/* Add Expense Form */}
             <form
               onSubmit={handleAddExpense}
-              className="bg-white rounded-3xl border border-slate-200/80 p-5 space-y-3.5"
+              className="bg-white dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5"
             >
-              <h3 className="text-sm font-bold text-slate-900">Record Expense</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Record Expense</h3>
               <input
                 type="text"
                 value={expTitle}

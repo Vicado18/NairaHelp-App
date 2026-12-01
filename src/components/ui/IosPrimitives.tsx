@@ -21,15 +21,15 @@ export const IosLargeHeader: React.FC<IosLargeHeaderProps> = ({
     <div className="pt-2 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
       <div className="space-y-0.5">
         {kicker && (
-          <p className="text-xs font-semibold text-emerald-700 tracking-tight">
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tracking-tight">
             {kicker}
           </p>
         )}
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-xs sm:text-sm text-slate-500 max-w-xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
             {subtitle}
           </p>
         )}
@@ -65,7 +65,7 @@ export function IosSegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex items-center p-1 bg-slate-200/75 rounded-xl w-full sm:w-auto overflow-x-auto"
+      className="inline-flex items-center p-1 bg-slate-200/75 dark:bg-slate-800/90 rounded-xl w-full sm:w-auto overflow-x-auto border border-transparent dark:border-slate-700/60"
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -78,13 +78,13 @@ export function IosSegmentedControl<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`flex-1 sm:flex-initial min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
               active
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs dark:border dark:border-slate-700/60'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <span>{opt.label}</span>
             {typeof opt.count === 'number' && opt.count > 0 && (
-              <span className="text-[11px] font-mono tabular-nums text-emerald-700">
+              <span className="text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                 ({opt.count})
               </span>
             )}
@@ -116,18 +116,18 @@ export const IosGroupedSection: React.FC<IosGroupedSectionProps> = ({
       {(header || rightHeaderAction) && (
         <div className="px-1 flex items-center justify-between">
           {header && (
-            <h2 className="text-xs font-semibold text-slate-500 tracking-tight">
+            <h2 className="text-xs font-semibold text-slate-500 dark:text-slate-400 tracking-tight">
               {header}
             </h2>
           )}
           {rightHeaderAction}
         </div>
       )}
-      <div className="bg-[#FAF9F5] rounded-2xl border border-stone-200/90 divide-y divide-stone-200/60 overflow-hidden shadow-2xs">
+      <div className="bg-[#FAF9F5] dark:bg-[#0F1420] rounded-2xl border border-stone-200/90 dark:border-slate-800 divide-y divide-stone-200/60 dark:divide-slate-800/80 overflow-hidden shadow-2xs transition-colors">
         {children}
       </div>
       {footer && (
-        <p className="px-2 text-[11px] text-slate-500 leading-relaxed">{footer}</p>
+        <p className="px-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{footer}</p>
       )}
     </div>
   );
@@ -160,39 +160,39 @@ export const IosListRow: React.FC<IosListRowProps> = ({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={`w-full min-h-[58px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors ${
-        onClick ? 'hover:bg-slate-50/90 active:bg-slate-100/70 cursor-pointer' : ''
+        onClick ? 'hover:bg-slate-50/90 dark:hover:bg-slate-800/60 active:bg-slate-100/70 dark:active:bg-slate-800 cursor-pointer' : ''
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
         {icon && (
-          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
             {icon}
           </div>
         )}
         <div className="min-w-0">
           <p
             className={`text-sm font-semibold truncate ${
-              destructive ? 'text-rose-600' : 'text-slate-900'
+              destructive ? 'text-rose-600' : 'text-slate-900 dark:text-slate-100'
             }`}
           >
             {title}
           </p>
           {subtitle && (
-            <p className="text-xs text-slate-500 truncate mt-0.5">{subtitle}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{subtitle}</p>
           )}
           {meta && (
-            <p className="text-[11px] text-slate-400 truncate mt-0.5">{meta}</p>
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">{meta}</p>
           )}
         </div>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
         {value && (
-          <div className="text-xs font-semibold text-slate-700 tabular-nums text-right">
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums text-right">
             {value}
           </div>
         )}
-        {showChevron && <ChevronRight className="w-4 h-4 text-slate-400" />}
+        {showChevron && <ChevronRight className="w-4 h-4 text-slate-400 dark:text-slate-500" />}
       </div>
     </Wrapper>
   );
@@ -239,14 +239,14 @@ export const IosSearchBar: React.FC<IosSearchBarProps> = ({
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           autoComplete="off"
-          className="w-full min-h-[44px] pl-10 pr-9 py-2 bg-slate-200/70 focus:bg-white rounded-xl border border-transparent focus:border-emerald-600 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none transition-all"
+          className="w-full min-h-[44px] pl-10 pr-9 py-2 bg-slate-200/70 dark:bg-slate-800/90 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-transparent dark:border-slate-700/60 focus:border-emerald-600 dark:focus:border-emerald-500 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none transition-all"
         />
         {value && (
           <button
             type="button"
             onClick={() => onChange('')}
             aria-label="Clear search"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -280,26 +280,26 @@ export const IosBottomSheet: React.FC<IosBottomSheetProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
-        className={`w-full ${maxWidth} bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200/80 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col`}
+        className={`w-full ${maxWidth} bg-white dark:bg-[#0F1420] rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col transition-colors`}
       >
         {/* iOS Grabber Handle */}
         <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
-          <div className="w-10 h-1.5 rounded-full bg-slate-300" />
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
 
         {/* Sheet Header */}
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-slate-900">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
+            {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sheet"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -329,9 +329,9 @@ export const IosEmptyState: React.FC<IosEmptyStateProps> = ({
   onAction,
 }) => {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-3">
-      <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-      <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+    <div className="bg-white dark:bg-[#0F1420] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-8 text-center space-y-3 transition-colors">
+      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{title}</h3>
+      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
         {description}
       </p>
       {actionLabel && onAction && (
@@ -436,7 +436,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
 
   if (variant === 'grouped') {
     return (
-      <div className="bg-[#FAF9F5] rounded-3xl border border-stone-200/90 divide-y divide-stone-200/70 overflow-hidden shadow-xs">
+      <div className="bg-[#FAF9F5] dark:bg-[#0F1420] rounded-3xl border border-stone-200/90 dark:border-slate-800 divide-y divide-stone-200/70 dark:divide-slate-800 overflow-hidden shadow-xs transition-colors">
         {items.map((item) => {
           const isOpen = openId === item.id;
           return (
@@ -446,7 +446,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                 aria-expanded={isOpen}
                 onClick={() => setOpenId(isOpen ? null : item.id)}
                 className={`w-full min-h-[68px] px-5 py-4 flex items-center justify-between gap-3.5 text-left transition-colors cursor-pointer ${
-                  isOpen ? 'bg-[#122B23] text-white' : 'hover:bg-stone-100/80 text-slate-900'
+                  isOpen ? 'bg-[#122B23] text-white' : 'hover:bg-stone-100/80 dark:hover:bg-slate-800/60 text-slate-900 dark:text-slate-100'
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -463,7 +463,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                     {item.index && (
                       <span
                         className={`text-[11px] font-mono font-semibold block ${
-                          isOpen ? 'text-[#E5B869]' : 'text-[#9A5B25]'
+                          isOpen ? 'text-[#E5B869]' : 'text-[#9A5B25] dark:text-amber-400'
                         }`}
                       >
                         {item.index}
@@ -471,7 +471,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                     )}
                     <h3
                       className={`text-sm sm:text-base font-bold truncate flex items-center gap-2 ${
-                        isOpen ? 'text-white' : 'text-slate-900'
+                        isOpen ? 'text-white' : 'text-slate-900 dark:text-slate-100'
                       }`}
                     >
                       {item.emoji && <span aria-hidden="true">{item.emoji}</span>}
@@ -484,7 +484,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                   className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 ${
                     isOpen
                       ? 'bg-[#C87D3B] text-white rotate-180'
-                      : 'bg-stone-200/80 text-slate-700'
+                      : 'bg-stone-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   <ChevronDown className="w-4 h-4" />
@@ -492,12 +492,12 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
               </button>
 
               {isOpen && (
-                <div className="px-5 pb-5 pt-3.5 bg-[#F4F1EA] border-t border-stone-200/80 space-y-2.5">
+                <div className="px-5 pb-5 pt-3.5 bg-[#F4F1EA] dark:bg-[#0B1522] border-t border-stone-200/80 dark:border-slate-800 space-y-2.5">
                   <div className="pl-0 sm:pl-13.5 space-y-2.5">
-                    <p className="text-xs sm:text-sm font-bold text-[#122B23]">
+                    <p className="text-xs sm:text-sm font-bold text-[#122B23] dark:text-emerald-400">
                       {item.subheading}
                     </p>
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed max-w-2xl">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-2xl">
                       {item.description}
                     </p>
                     {item.details && item.details.length > 0 && (
@@ -505,7 +505,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                         {item.details.map((detail, idx) => (
                           <span
                             key={idx}
-                            className="px-2.5 py-1 rounded-lg bg-[#E6E2D6] text-[#122B23] text-[11px] font-semibold"
+                            className="px-2.5 py-1 rounded-lg bg-[#E6E2D6] dark:bg-slate-800 text-[#122B23] dark:text-slate-200 text-[11px] font-semibold"
                           >
                             {detail}
                           </span>
@@ -517,7 +517,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                         <button
                           type="button"
                           onClick={item.onAction}
-                          className="min-h-[38px] px-4 py-2 bg-[#16382D] hover:bg-[#0F2920] text-[#F7F4EB] rounded-xl text-xs font-semibold transition-colors cursor-pointer ios-press inline-flex items-center gap-1.5"
+                          className="min-h-[38px] px-4 py-2 bg-[#16382D] hover:bg-[#0F2920] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-[#F7F4EB] rounded-xl text-xs font-semibold transition-colors cursor-pointer ios-press inline-flex items-center gap-1.5"
                         >
                           <span>{item.actionLabel}</span>
                           <ChevronRight className="w-3.5 h-3.5 text-[#E5B869]" />
@@ -545,7 +545,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
             className={`rounded-2xl border transition-all overflow-hidden ${
               isOpen
                 ? 'bg-[#122B23] border-[#264E40] text-white shadow-md'
-                : 'bg-[#FAF9F5] hover:bg-[#F3F0E6] border-stone-300/80 text-slate-900 shadow-2xs'
+                : 'bg-[#FAF9F5] hover:bg-[#F3F0E6] dark:bg-[#0F1420] dark:hover:bg-[#161F30] border-stone-300/80 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs'
             }`}
           >
             {/* Card Header Dropdown Trigger */}
@@ -570,7 +570,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                     {item.index && (
                       <span
                         className={`text-[11px] font-mono font-bold tracking-wider uppercase ${
-                          isOpen ? 'text-[#E5B869]' : 'text-[#9A5B25]'
+                          isOpen ? 'text-[#E5B869]' : 'text-[#9A5B25] dark:text-amber-400'
                         }`}
                       >
                         Step {item.index}
@@ -578,7 +578,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                     )}
                     <span
                       className={`text-[11px] font-medium ${
-                        isOpen ? 'text-emerald-200/80' : 'text-slate-500'
+                        isOpen ? 'text-emerald-200/80' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       · {isOpen ? 'Tap to collapse' : 'Tap to view details'}
@@ -586,7 +586,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                   </div>
                   <h3
                     className={`text-base sm:text-lg font-bold tracking-tight truncate mt-0.5 flex items-center gap-2 ${
-                      isOpen ? 'text-white' : 'text-slate-900'
+                      isOpen ? 'text-white' : 'text-slate-900 dark:text-slate-100'
                     }`}
                   >
                     {item.emoji && <span aria-hidden="true">{item.emoji}</span>}
@@ -599,7 +599,7 @@ export const IosDisclosureGroup: React.FC<IosDisclosureGroupProps> = ({
                 className={`px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold shrink-0 transition-colors ${
                   isOpen
                     ? 'bg-[#C87D3B] text-white'
-                    : 'bg-[#E6E2D6] text-[#16382D]'
+                    : 'bg-[#E6E2D6] dark:bg-slate-800 text-[#16382D] dark:text-slate-200'
                 }`}
               >
                 <span className="hidden sm:inline">{isOpen ? 'Hide' : 'Details'}</span>

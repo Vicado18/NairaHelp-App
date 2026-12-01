@@ -234,15 +234,19 @@ apiRouter.get('/auth/me', requireAuth, async (req: AuthRequest, res: Response) =
   }
 });
 
+// Temporary OTP Cache for Email / SMS Authentication & Verification
+const emailOtpStore = new Map<string, { code: string; phone?: string; expiresAt: number; purpose: string }>();
+
 // Password Login for returning registered users
 apiRouter.post('/auth/login', async (req: Request, res: Response) => {
   try {
-    const { emailOrPhone, password } = req.body;
-    if (!emailOrPhone || !password) {
-      return res.status(400).json({ error: 'Email/Phone and password are required' });
+    const rawEmailOrPhone = req.body.emailOrPhone || req.body.email || req.body.phone;
+    const password = req.body.password;
+    if (!rawEmailOrPhone || !password) {
+      return res.status(400).json({ error: 'Email or phone number and password are required' });
     }
 
-    const q = String(emailOrPhone).trim().toLowerCase();
+    const q = String(rawEmailOrPhone).trim().toLowerCase();
     const allUsers = await db.select().from(users);
     const matchedUser = allUsers.find(
       (u) =>
@@ -298,8 +302,158 @@ apiRouter.post('/auth/login', async (req: Request, res: Response) => {
       provider = { ...p, user: updatedUser, services: provServices };
     }
 
+    // Dispatch Security Login Alert to User's provided email and phone
+    await sendEmailAndInAppAlert({
+      userId: updatedUser.id,
+      userEmail: updatedUser.email,
+      userPhone: updatedUser.phone || undefined,
+      userName: resolvedFullName,
+      type: 'security_alert',
+      subject: 'NAIRAHELP Login Notification: Sign-In Successful',
+      headline: `Security Alert: Sign-In to NAIRAHELP Account`,
+      details: `A successful sign-in to your NAIRAHELP ${updatedUser.role.toUpperCase()} account was recorded on ${new Date().toLocaleDateString('en-GB')} at ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. This confirmation notice was sent to ${updatedUser.email} and mobile SMS alert to ${updatedUser.phone || 'registered number'}.`,
+      ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '102.89.34.112',
+    });
+
     const sessionToken = createSignedUserToken(updatedUser.id, updatedUser.email, updatedUser.role);
     res.json({ user: updatedUser, provider, sessionToken });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Send Authentication Email / OTP to provided email and phone
+apiRouter.post('/auth/send-verification-mail', authRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const { email, phone, action = 'signin', fullName } = req.body;
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'A valid email address is required.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone ? String(phone).trim() : undefined;
+    const cleanName = fullName ? String(fullName).trim() : cleanEmail.split('@')[0];
+
+    // Generate 6-digit secure code
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    emailOtpStore.set(cleanEmail, {
+      code,
+      phone: cleanPhone,
+      expiresAt,
+      purpose: action,
+    });
+
+    // Check if user exists in db
+    const [existingUser] = await db.select().from(users).where(eq(users.email, cleanEmail));
+
+    const subject =
+      action === 'signup'
+        ? 'NAIRAHELP Sign-Up Verification Code'
+        : 'NAIRAHELP Sign-In Authentication Code';
+
+    const headline =
+      action === 'signup'
+        ? `Your NAIRAHELP Sign-Up Authentication Code`
+        : `Your NAIRAHELP One-Time Access Code`;
+
+    const details = `Use code ${code} to complete your ${action === 'signup' ? 'registration' : 'sign-in'}. This verification code was sent to ${cleanEmail} and paired with phone ${cleanPhone || (existingUser?.phone ? existingUser.phone : 'Mobile')}.`;
+
+    await sendEmailAndInAppAlert({
+      userId: existingUser?.id,
+      userEmail: cleanEmail,
+      userPhone: cleanPhone || existingUser?.phone || undefined,
+      userName: cleanName,
+      type: 'auth_alert',
+      subject,
+      headline,
+      details,
+      verificationCode: code,
+      ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '102.89.34.112',
+    });
+
+    res.json({
+      success: true,
+      message: `Authentication code sent to ${cleanEmail}${cleanPhone ? ` and SMS alert dispatched to ${cleanPhone}` : ''}.`,
+      delivery: {
+        email: cleanEmail,
+        phone: cleanPhone || existingUser?.phone || null,
+      },
+      code, // Returned for instant demo testing
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Verify 6-digit Email Authentication Code & Sign In or Authorize
+apiRouter.post('/auth/verify-code', authRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const { email, code, role = 'customer' } = req.body;
+    if (!email || !code) {
+      return res.status(400).json({ error: 'Email and verification code are required' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const stored = emailOtpStore.get(cleanEmail);
+
+    if (!stored) {
+      return res.status(400).json({ error: 'No verification code was requested for this email, or it has expired. Please request a new code.' });
+    }
+
+    if (Date.now() > stored.expiresAt) {
+      emailOtpStore.delete(cleanEmail);
+      return res.status(400).json({ error: 'This verification code has expired. Please request a new one.' });
+    }
+
+    if (stored.code !== String(code).trim()) {
+      return res.status(400).json({ error: 'Invalid verification code. Please check your email or phone and try again.' });
+    }
+
+    // Code is valid! Consume it
+    emailOtpStore.delete(cleanEmail);
+
+    // Find or create user
+    let [existingUser] = await db.select().from(users).where(eq(users.email, cleanEmail));
+    if (!existingUser) {
+      const cleanFullName = cleanEmail.split('@')[0];
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          uid: `user_mail_${Date.now()}`,
+          email: cleanEmail,
+          fullName: cleanFullName,
+          role,
+          phone: stored.phone || '+234 814 000 0000',
+          accountName: cleanFullName,
+          atmCardHolderName: cleanFullName,
+          city: 'Port Harcourt',
+          neighborhood: 'Old GRA',
+          isPhoneVerified: true,
+          status: 'active',
+        })
+        .returning();
+      existingUser = newUser;
+    }
+
+    let provider = null;
+    if (existingUser.role === 'provider') {
+      const [p] = await db.select().from(providerProfiles).where(eq(providerProfiles.userId, existingUser.id));
+      if (p) {
+        const provServices = await ensureProviderHasActiveServices(p.id, p.specialty);
+        provider = { ...p, user: existingUser, services: provServices };
+      }
+    }
+
+    const sessionToken = createSignedUserToken(existingUser.id, existingUser.email, existingUser.role);
+    res.json({
+      success: true,
+      verified: true,
+      user: existingUser,
+      provider,
+      sessionToken,
+    });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -392,6 +546,18 @@ apiRouter.post('/auth/sync', authRateLimiter, async (req: Request, res: Response
         .returning();
 
       finalUser = updated;
+
+      await sendEmailAndInAppAlert({
+        userId: updated.id,
+        userEmail: updated.email,
+        userPhone: updated.phone || undefined,
+        userName: cleanFullName,
+        type: 'security_alert',
+        subject: 'NAIRAHELP Security: Account & Wallet Synchronized',
+        headline: `Account Synchronized for ${cleanFullName}`,
+        details: `Your NAIRAHELP ${updated.role.toUpperCase()} profile and Escrow Wallet were synchronized. Confirmation delivered to your registered email (${updated.email}) and SMS to (${updated.phone || 'N/A'}).`,
+        ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '102.89.34.112',
+      });
     } else {
       const [newUser] = await db
         .insert(users)
@@ -427,11 +593,13 @@ apiRouter.post('/auth/sync', authRateLimiter, async (req: Request, res: Response
       await sendEmailAndInAppAlert({
         userId: newUser.id,
         userEmail: newUser.email,
+        userPhone: newUser.phone || phone || undefined,
         userName: cleanFullName,
         type: 'security_alert',
-        subject: 'Welcome to NAIRAHELP!',
+        subject: 'Welcome to NAIRAHELP — Account & Escrow Wallet Activated',
         headline: `Welcome ${cleanFullName} — Your Account & Wallet Are Active`,
-        details: `Your ${role.toUpperCase()} account and Naira Wallet (${cleanFullName}) have been verified and activated.`,
+        details: `Your ${role.toUpperCase()} account and Naira Escrow Wallet (${cleanFullName}) have been verified and activated. Delivered to your provided email account (${newUser.email}) and SMS notification to (${newUser.phone || 'mobile'}).`,
+        ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '102.89.34.112',
       });
     }
 

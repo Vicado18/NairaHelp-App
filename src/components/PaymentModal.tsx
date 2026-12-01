@@ -77,7 +77,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div 
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95"
+        className="w-full max-w-md bg-white dark:bg-[#0F1420] text-slate-900 dark:text-slate-100 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -100,18 +100,18 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className="p-6">
           {success ? (
             <div className="py-8 text-center space-y-3 animate-in zoom-in-90">
-              <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+              <div className="w-14 h-14 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h3 className="font-bold text-slate-900 text-base">Payment Confirmed!</h3>
-              <p className="text-xs text-slate-600">
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">Payment Confirmed!</h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Your payment of {formatNaira(booking.total)} has been secured in Escrow. Your booking status is now confirmed.
               </p>
             </div>
           ) : (
             <form onSubmit={handlePay} className="space-y-4">
               {errorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs rounded-xl">
                   {errorMsg}
                 </div>
               )}
@@ -123,11 +123,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   onClick={() => setPaymentMethod('card')}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     paymentMethod === 'card'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-600/20'
-                      : 'border-slate-200 text-slate-600'
+                      ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 ring-2 ring-emerald-600/20'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900'
                   }`}
                 >
-                  <CreditCard className="w-4 h-4 text-emerald-600" />
+                  <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Debit Card</span>
                 </button>
 
@@ -136,11 +136,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   onClick={() => setPaymentMethod('transfer')}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     paymentMethod === 'transfer'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-600/20'
-                      : 'border-slate-200 text-slate-600'
+                      ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 ring-2 ring-emerald-600/20'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900'
                   }`}
                 >
-                  <Building2 className="w-4 h-4 text-emerald-600" />
+                  <Building2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Bank Transfer</span>
                 </button>
               </div>
@@ -148,7 +148,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               {paymentMethod === 'card' ? (
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                       Nigerian Card Number (Verve / Mastercard / Visa)
                     </label>
                     <input
@@ -156,14 +156,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       value={cardNumber}
                       onChange={(e) => setCardNumber(e.target.value)}
                       placeholder="5399 0000 0000 0000"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
                       required
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                         Expiry Date
                       </label>
                       <input
@@ -171,12 +171,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         value={expiry}
                         onChange={(e) => setExpiry(e.target.value)}
                         placeholder="MM/YY"
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                         CVV / CVC
                       </label>
                       <input
@@ -185,27 +185,27 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         value={cvv}
                         onChange={(e) => setCvv(e.target.value)}
                         placeholder="123"
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-600 focus:outline-hidden"
                         required
                       />
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
-                  <div className="flex justify-between text-slate-600">
+                <div className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2 text-xs">
+                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
                     <span>Beneficiary Bank:</span>
-                    <span className="font-bold text-slate-900">Wema Bank / Paystack Escrow</span>
+                    <span className="font-bold text-slate-900 dark:text-slate-100">Wema Bank / Paystack Escrow</span>
                   </div>
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
                     <span>Account Number:</span>
-                    <span className="font-mono font-bold text-emerald-800 text-sm">9920148812</span>
+                    <span className="font-mono font-bold text-emerald-800 dark:text-emerald-400 text-sm">9920148812</span>
                   </div>
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
                     <span>Account Name:</span>
-                    <span className="font-semibold text-slate-900">NAIRAHELP / Escrow-PH</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">NAIRAHELP / Escrow-PH</span>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-2">
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-2">
                     Simulate bank transfer checkout by clicking "Complete Secure Payment" below.
                   </p>
                 </div>
